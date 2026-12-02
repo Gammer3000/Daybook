@@ -56,6 +56,8 @@
   color-scheme:light;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* No double-tap zoom: "manipulation" keeps scrolling and pinch-zoom but drops the double-tap gesture. The drag grip keeps touch-action:none (set below). */
+html,body,button,a,input,select,textarea,label,summary,canvas,[data-act],[role=button],.tabbar,.tab,.row,.card,.list,.group,.sheet,.sheet-body,.seg,.chips,.swatches,.thms,.fonts,.icos{touch-action:manipulation}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:var(--w-body) calc(16px*var(--fs))/1.4 var(--ui);-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -492,7 +494,7 @@ ol.steps li{margin-bottom:6px}
 
 /* ================= helpers ================= */
 var KEY='daybook-pwa-v1';
-var APP_VERSION='1.1.0';
+var APP_VERSION='1.1.1';
 function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
