@@ -211,6 +211,36 @@ with sync_playwright() as p:
     pg.goto(BLANK); pg.evaluate("localStorage.removeItem('daybook-test-crash')"); pg.goto(URL); settle(pg)
     ok(state(pg)['notes'][0]['title'] == 'From the rescue file', 'safe start: restoring a backup file works without the app running')
     c.close()
+    # ================= 9. forward compatibility (1.2.1): records from a newer version are never touched =================
+    c = ctx(); pg = c.new_page(); plant(pg, {'daybook-pwa-v1': json.dumps(O)}, O); pg.goto(URL); settle(pg)
+    FOREIGN = [
+        {'id': 'layout:L1', 'type': 'layout', 'order': 0, 'parentId': None, 'deletedAt': None, 'links': [], 'savedAt': 1, 'data': {'id': 'L1', 'name': 'My layout', 'widgets': [{'id': 'w1', 'kind': 'water', 'size': 'S', 'settings': {}}]}},
+        {'id': 'countdown:C1', 'type': 'countdown', 'order': 0, 'parentId': None, 'deletedAt': None, 'links': [], 'savedAt': 1, 'data': {'id': 'C1', 'title': 'Trip', 'date': '2027-06-01'}},
+        {'id': 'zzz:1', 'type': 'zzz', 'order': 3, 'parentId': 'folder:does-not-exist', 'deletedAt': None, 'links': [], 'savedAt': 1, 'data': {'id': '1', 'anything': [1, 2]}}]
+    pg.evaluate("""f=>new Promise(r=>{const q=indexedDB.open('daybook3');q.onsuccess=()=>{const tx=q.result.transaction('records','readwrite');f.forEach(x=>tx.objectStore('records').put(x));tx.oncomplete=()=>{q.result.close();r()}}})""", FOREIGN)
+    pg.evaluate("state.settings.dashboard={activeLayoutId:'L1'};persist()"); flush(pg)
+    newer = state(pg); newer['layouts'] = [{'id': 'L1', 'name': 'stale copy'}]; newer['countdowns'] = []; newer['savedAt'] = newer['savedAt'] + 60000
+    pg.evaluate("s=>localStorage.setItem('daybook-pwa-v1',s)", json.dumps(newer)); pg.reload(); settle(pg); flush(pg)
+    def foreign_ok():
+        recs = {r['id']: r for r in pg.evaluate(V3, 'records')}
+        return all(recs.get(f['id']) == f for f in FOREIGN)
+    M = meta(pg)
+    ok(foreign_ok() and pg.evaluate('store.foreign') == 3, '1.2.1 loads data containing 3 records of unknown types without changing them')
+    ok('layouts' not in (M.get('top') or {}) and 'countdowns' not in (M.get('top') or {}), 'reserved keys (layouts, countdowns) from a newer fast-start copy are not copied into meta')
+    pg.click('.tab[data-tab=tasks]'); pg.click('[data-act=task-new]'); pg.wait_for_timeout(450); pg.fill('#tTitle', 'Edit under 1.2.1'); pg.click('[data-act=task-save]'); pg.wait_for_timeout(400)
+    pg.click('.tab[data-tab=notes]'); pg.locator('.nrow', has_text='Ideas').click(); pg.wait_for_timeout(500); pg.click('[data-act=note-delete]'); pg.wait_for_timeout(900)
+    pg.click('.tab[data-tab=home]'); pg.locator('.routine.open .hrow:not(.done) [data-act=habit-toggle]').first.click(); pg.wait_for_timeout(300); flush(pg)
+    ok(foreign_ok(), 'unknown records unchanged after adding a task, deleting a note and checking a habit')
+    pg.reload(); settle(pg)
+    ok(state(pg)['settings'].get('dashboard') == {'activeLayoutId': 'L1'} and meta(pg)['settings'].get('dashboard') == {'activeLayoutId': 'L1'}, 'a newer version\'s setting (dashboard) survives edits and reopening')
+    pg.click('[data-act=settings]'); pg.wait_for_timeout(450); pg.click('[data-act=backups]'); pg.wait_for_timeout(900)
+    btn = pg.locator('[data-act=bk-restore][data-id="pre-v3"]'); btn.click(); btn.click(); pg.wait_for_timeout(900); flush(pg)
+    ok(foreign_ok(), 'unknown records unchanged after restoring a backup')
+    path = '/tmp/daybook-fc-import.json'; open(path, 'w').write(json.dumps({'app': 'Daybook', 'format': 2, 'state': O}))
+    pg.click('[data-act=settings]'); pg.wait_for_timeout(450); pg.set_input_files('#importFile', path); pg.wait_for_timeout(1200); flush(pg)
+    pg.reload(); settle(pg); repairs = json.dumps(meta(pg).get('repairs') or [])
+    ok(foreign_ok() and 'zzz:1' not in repairs, 'unknown records unchanged after importing a file and reopening (no false "repair" of an unknown type)')
+    c.close()
     b.close()
 print('RESULT %d/%d passed' % (sum(R), len(R)))
 sys.exit(0 if all(R) else 1)

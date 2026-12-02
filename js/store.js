@@ -13,6 +13,10 @@
 */
 'use strict';
 
+/* Forward compatibility (1.2.1): records of a type this version doesn't know (e.g. a newer version's dashboard layouts)
+   are left exactly as they are — never rebuilt, never marked deleted. Top-level keys reserved for newer versions are
+   never copied into meta.top either, so a rollback can't create stale duplicates. */
+var RESERVED_KEYS=['layouts','countdowns','goals','milestones','events','projects','journal','focus','trackers'];
 var DB3='daybook3',SCHEMA=3,FALLBACK_KEY='daybook-fallback',APP_SCHEMA_KEYS=['habits','tasks','notes','folders','reminders','log','settings'];
 var COLL=[['habit','habits'],['task','tasks'],['note','notes'],['reminder','reminders']];
 var PARENT={task:{field:'category',ptype:'list'},note:{field:'folder',ptype:'folder'}};
@@ -83,7 +87,7 @@ function buildAll(st,ids){
   });
   recs=parents.folder.concat(parents.list,recs);
   var days=Object.create(null);Object.keys(st.log||{}).forEach(function(d){days[d]={date:d,data:st.log[d]}});
-  var top={};Object.keys(st).forEach(function(k){if(APP_SCHEMA_KEYS.indexOf(k)<0)top[k]=st[k]});
+  var top={};Object.keys(st).forEach(function(k){if(APP_SCHEMA_KEYS.indexOf(k)<0&&RESERVED_KEYS.indexOf(k)<0)top[k]=st[k]});
   return {recs:recs,days:days,meta:{settings:st.settings,top:top}};
 }
 function fromRecords(recs,days,meta){
@@ -101,7 +105,7 @@ function fromRecords(recs,days,meta){
     });
   });
   st.log={};days.forEach(function(d){st.log[d.date]=d.data});
-  var top=(meta.top||{});Object.keys(top).forEach(function(k){st[k]=top[k]});
+  var top=(meta.top||{});Object.keys(top).forEach(function(k){if(APP_SCHEMA_KEYS.indexOf(k)<0&&RESERVED_KEYS.indexOf(k)<0)st[k]=top[k]});
   st.settings=meta.settings;
   return st;
 }
@@ -120,7 +124,7 @@ function checkRecord(r,warn){
 function checkLinks(recs,warn){ // every parentId must point at a live record of the right type
   var live=Object.create(null);recs.forEach(function(r){if(!r.deletedAt)live[r.id]=r});
   return recs.filter(function(r){
-    if(r.deletedAt||!r.parentId)return false;
+    if(r.deletedAt||!r.parentId||!PARENT[r.type])return false; // only types this version knows
     var p=live[r.parentId],want=PARENT[r.type]&&PARENT[r.type].ptype;
     return !p||p.type!==want;
   });
@@ -159,9 +163,10 @@ function writeDiff(db,built,full){
 store.lastRec=Object.create(null);
 function rememberLoaded(recs,days,meta){
   store.last=Object.create(null);store.lastRec=Object.create(null);store.lastDays=Object.create(null);store.lastMeta=Object.create(null);
-  store.nameIds={folder:Object.create(null),list:Object.create(null)};
+  store.nameIds={folder:Object.create(null),list:Object.create(null)};store.foreign=0;
   recs.forEach(function(r){
     if(r.type==='folder'||r.type==='list'){var k=nameKey(r.data.name);if(r.data.duplicate)k+='#'+r.order;if(!store.nameIds[r.type][k]||!r.deletedAt)store.nameIds[r.type][k]=r.id}
+    if(!TYPES[r.type]){store.foreign++;return} // unknown type: leave it alone
     if(!r.deletedAt){store.last[r.id]=recKey(r);store.lastRec[r.id]=r}
   });
   days.forEach(function(d){store.lastDays[d.date]=canon(d.data)});

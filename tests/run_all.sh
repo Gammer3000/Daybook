@@ -17,7 +17,8 @@ python3 tests/make_fixtures.py > "$DAYBOOK_OUT/fixtures.log" || { echo "fixture 
 if [ ! -d tests/node_modules ]; then (cd tests && npm install --silent --no-audit --no-fund > "$DAYBOOK_OUT/npm.log" 2>&1) || echo "npm install failed: reminder-server tests will fail"; fi
 mkdir -p tests/.build && cp push-server.js tests/.build/push-server.mjs
 OLD="$DAYBOOK_OUT/build-1.1.2"
-if [ ! -f "$OLD/index.html" ]; then mkdir -p "$OLD" && git archive f01fc28 | tar -x -C "$OLD"; fi   # f01fc28 = live 1.1.2 (branch rollback-v1.1.2)
+if [ ! -f "$OLD/index.html" ]; then mkdir -p "$OLD" && git archive f01fc28 | tar -x -C "$OLD"; fi   # f01fc28 = 1.1.2 (last single-file build)
+PREV="$(mktemp -d "${TMPDIR:-/tmp}/daybook-prev.XXXXXX")" && git archive "${PREV_REF:-origin/main}" | tar -x -C "$PREV"   # the currently deployed release (override with PREV_REF)
 
 python3 -m http.server "$PORT" --bind 127.0.0.1 > "$DAYBOOK_OUT/server.log" 2>&1 &
 SRV=$!
@@ -43,7 +44,8 @@ run touch          python3 tests/test_touch.py
 run gestures       python3 tests/test_gestures.py
 run selection      python3 tests/test_selection.py
 run migration      python3 tests/test_migration.py
-run sw-update      python3 tests/test_sw_update.py "$OLD" "$ROOT"
+run sw-update-from-1.1.2   python3 tests/test_sw_update.py "$OLD" "$ROOT"
+run sw-update-from-live    python3 tests/test_sw_update.py "$PREV" "$ROOT"
 run pixel-vs-1.1.2 python3 tests/pixel_compare.py "http://localhost:${OLDPORT}/" "$DAYBOOK_URL"
 run push-server    node tests/test_push_server.mjs
 PAYLOAD="$DAYBOOK_OUT/register_payload.json" run app-server-integration node tests/test_app_server_integration.mjs

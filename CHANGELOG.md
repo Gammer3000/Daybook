@@ -1,5 +1,44 @@
 # Daybook changelog
 
+## 1.2.1 (compatibility and rollback release) · 2026-12-02
+
+No visible changes. This release makes it safe to roll back from 1.3 (the dashboard) and fixes how updates arrive on installed copies.
+
+### Changes
+- **Keeps data from newer versions.** Records of a type this version doesn't know (1.3's dashboard layouts and countdowns, and future types) are never rebuilt, marked deleted or "repaired". On 1.2.0, a single edit marked them deleted. A control run on the live 1.2.0 confirmed this, and the same run on 1.2.1 keeps them.
+- **No crash on unknown linked records.** An unknown record with a parent link made 1.2.0's start-up repair fail and fall back to old storage. 1.2.1 skips types it doesn't know.
+- **Reserved names for newer data.** `layouts`, `countdowns`, `goals`, `events` and similar names from a newer version's fast-start copy are not copied into `meta.top`, so a rollback can't leave stale duplicates behind.
+- **Reliable updates for installed copies.** CSS and JS links now carry the version (`?v=1.2.1`), and the service worker fetches with `cache: 'reload'` when it installs. Before this, an installed 1.2.0 could keep serving old scripts after an update. The new update-from-live test caught it before deploy.
+
+### Files changed
+- `js/store.js`, `js/core.js` (version), `index.html` (versioned links), `sw.js` (`APP` constant, versioned URLs, cache-bypassing install).
+- `tests/test_migration.py` (+6 forward-compatibility checks), `tests/test_sw_update.py` (version agreement check; works from any older build), `tests/test_appearance.py` (reads the version from the code), `tests/run_all.sh` (also tests updating from the deployed release).
+
+### Tests (bash tests/run_all.sh): all passed
+
+| Suite | Result |
+| --- | --- |
+| core | 46/46 |
+| appearance | 89/89 |
+| touch | 21/21 |
+| gestures | 3/3 |
+| selection | 37/37 |
+| migration (incl. 6 new forward-compatibility checks) | 104/104 |
+| service worker update from 1.1.2 | 9/9 |
+| service worker update from live 1.2.0 | 9/9 |
+| pixel comparison with 1.1.2 | 33/33 identical or intended |
+| reminder server | 18/18 |
+| app → server integration | 1/1 |
+
+### Release rule from now on
+Bump the version in three places: `APP_VERSION` in `js/core.js`, `APP` in `sw.js`, and every `?v=` in `index.html`. The update test fails if they disagree.
+
+### Known limitations
+- Same as 1.2.0: tests run in Chrome set up like an iPhone, not Safari or an installed Home Screen copy.
+
+### Rollback
+The rollback point for 1.3 is branch `rollback-v1.2.1`.
+
 ## 1.2.0 (Phase 1: Foundation) · 2026-12-02
 
 Nothing about how Daybook looks or behaves changes in this release, except one new row in Settings › Backup. Underneath, the data store, the file layout and the safety net are new.

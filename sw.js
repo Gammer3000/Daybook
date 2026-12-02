@@ -1,13 +1,18 @@
-/* Daybook service worker: offline app shell + notifications. Bump VERSION when files change. */
-const VERSION = 'daybook-1.2.0';
-const SHELL = ['./', './index.html', './css/app.css',
-  ...['core', 'data', 'store', 'logic', 'render', 'look', 'drop', 'sheets', 'reminders', 'events', 'boot'].map((f) => './js/' + f + '.js'),
+/* Daybook service worker: offline app shell + notifications.
+   On every release bump APP here AND the ?v= on the CSS/JS links in index.html (tests check they match).
+   Versioned URLs mean an older worker can never serve old scripts to a new page. */
+const APP = '1.2.1';
+const VERSION = 'daybook-' + APP;
+const SCRIPTS = ['core', 'data', 'store', 'logic', 'render', 'look', 'drop', 'sheets', 'reminders', 'events', 'boot'];
+const SHELL = ['./', './index.html', './css/app.css?v=' + APP,
+  ...SCRIPTS.map((f) => './js/' + f + '.js?v=' + APP),
   './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png',
   './icon-512.png', './icon-maskable-512.png', './favicon-32.png', './push-server.js',
   ...['midnight', 'lavender', 'ocean', 'forest', 'minimal'].flatMap((k) => ['./apple-touch-icon-' + k + '.png', './icon-' + k + '-512.png', './manifest-' + k + '.webmanifest'])];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's HTTP cache, so a new worker never stores stale copies of changed files.
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

@@ -1,6 +1,10 @@
 """Appearance (themes, dark mode, colors, fonts, sizes, motion), animations, the pixel water drop, icons, phone sizes.
 Run via tests/run_all.sh, or: DAYBOOK_URL=http://localhost:8765/ python3 tests/test_appearance.py"""
 import os, sys
+import re as _re, os as _os
+_ROOT=_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+APPV=_re.search(r"APP_VERSION='([^']+)'",open(_os.path.join(_ROOT,'js','core.js')).read()).group(1)
+SWV='daybook-'+_re.search(r"const APP = '([^']+)'",open(_os.path.join(_ROOT,'sw.js')).read()).group(1)
 URL = os.environ.get('DAYBOOK_URL', 'http://localhost:8765/')
 ORIGIN = URL.rstrip('/').rsplit('/', 0)[0] if False else '/'.join(URL.split('/')[:3])
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
@@ -251,8 +255,8 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_timeout(500)
     ok(pg.evaluate("document.querySelector('link[rel=apple-touch-icon]').getAttribute('href')")=='apple-touch-icon.png','default link keeps original periwinkle icon')
     pg.reload(); pg.wait_for_timeout(900)
-    cached=pg.evaluate("caches.open('daybook-1.2.0').then(c=>c.keys()).then(k=>k.map(r=>r.url.split('/').pop()))")
-    ok('apple-touch-icon-forest.png' in cached and 'manifest-minimal.webmanifest' in cached,'service worker v1.2.0 caches new icons (%d files)'%len(cached))
+    cached=pg.evaluate("caches.open('"+SWV+"').then(c=>c.keys()).then(k=>k.map(r=>r.url.split('/').pop()))")
+    ok('apple-touch-icon-forest.png' in cached and 'manifest-minimal.webmanifest' in cached,'service worker '+SWV+' caches new icons (%d files)'%len(cached))
     ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(800)
     ok('Good' in pg.inner_text('.title') and pg.locator('canvas.pxdrop').count()==1,'works offline (Home + drop render)')
     pg.goto(URL+'?icon=ocean'); pg.wait_for_timeout(600); ok(pg.locator('.title').count()==1,'icon install link also opens offline')
