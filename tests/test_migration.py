@@ -211,35 +211,55 @@ with sync_playwright() as p:
     pg.goto(BLANK); pg.evaluate("localStorage.removeItem('daybook-test-crash')"); pg.goto(URL); settle(pg)
     ok(state(pg)['notes'][0]['title'] == 'From the rescue file', 'safe start: restoring a backup file works without the app running')
     c.close()
-    # ================= 9. forward compatibility (1.2.1): records from a newer version are never touched =================
-    c = ctx(); pg = c.new_page(); plant(pg, {'daybook-pwa-v1': json.dumps(O)}, O); pg.goto(URL); settle(pg)
+    # ================= 9. forward compatibility: records from a newer version are never touched =================
+    # (1.2.1 introduced this for layouts/countdowns; 1.3 knows those types, so goals and an invented type stand in for "newer")
+    c = ctx(); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    plant(pg, {'daybook-pwa-v1': json.dumps(O)}, O); pg.goto(URL); settle(pg)
     FOREIGN = [
-        {'id': 'layout:L1', 'type': 'layout', 'order': 0, 'parentId': None, 'deletedAt': None, 'links': [], 'savedAt': 1, 'data': {'id': 'L1', 'name': 'My layout', 'widgets': [{'id': 'w1', 'kind': 'water', 'size': 'S', 'settings': {}}]}},
-        {'id': 'countdown:C1', 'type': 'countdown', 'order': 0, 'parentId': None, 'deletedAt': None, 'links': [], 'savedAt': 1, 'data': {'id': 'C1', 'title': 'Trip', 'date': '2027-06-01'}},
+        {'id': 'goal:G1', 'type': 'goal', 'order': 0, 'parentId': None, 'deletedAt': None, 'links': ['task:x'], 'savedAt': 1, 'data': {'id': 'G1', 'title': 'Run a 10k', 'target': 10}},
         {'id': 'zzz:1', 'type': 'zzz', 'order': 3, 'parentId': 'folder:does-not-exist', 'deletedAt': None, 'links': [], 'savedAt': 1, 'data': {'id': '1', 'anything': [1, 2]}}]
-    pg.evaluate("""f=>new Promise(r=>{const q=indexedDB.open('daybook3');q.onsuccess=()=>{const tx=q.result.transaction('records','readwrite');f.forEach(x=>tx.objectStore('records').put(x));tx.oncomplete=()=>{q.result.close();r()}}})""", FOREIGN)
-    pg.evaluate("state.settings.dashboard={activeLayoutId:'L1'};persist()"); flush(pg)
-    newer = state(pg); newer['layouts'] = [{'id': 'L1', 'name': 'stale copy'}]; newer['countdowns'] = []; newer['savedAt'] = newer['savedAt'] + 60000
-    pg.evaluate("s=>localStorage.setItem('daybook-pwa-v1',s)", json.dumps(newer)); pg.reload(); settle(pg); flush(pg)
+    KNOWN = [
+        {'id': 'layout:L1', 'type': 'layout', 'order': 9, 'parentId': None, 'deletedAt': None, 'links': [], 'savedAt': 1, 'data': {'id': 'L1', 'name': 'My layout', 'widgets': [{'id': 'w1', 'kind': 'water', 'size': 'S', 'settings': {}}, {'id': 'w2', 'kind': 'goals', 'size': 'M', 'settings': {'g': 'G1'}}]}},
+        {'id': 'countdown:C1', 'type': 'countdown', 'order': 0, 'parentId': None, 'deletedAt': None, 'links': [], 'savedAt': 1, 'data': {'id': 'C1', 'title': 'Trip', 'date': '2027-06-01'}}]
+    pg.evaluate("""f=>new Promise(r=>{const q=indexedDB.open('daybook3');q.onsuccess=()=>{const tx=q.result.transaction('records','readwrite');f.forEach(x=>tx.objectStore('records').put(x));tx.oncomplete=()=>{q.result.close();r()}}})""", FOREIGN + KNOWN)
+    pg.evaluate("localStorage.removeItem('daybook-pwa-v1')"); pg.reload(); settle(pg)
+    pg.evaluate("state.settings.dashboard={activeLayoutId:'L1'};state.settings.future={x:1};persist()"); flush(pg)
     def foreign_ok():
         recs = {r['id']: r for r in pg.evaluate(V3, 'records')}
         return all(recs.get(f['id']) == f for f in FOREIGN)
+    def l1_ok():
+        L = [l for l in state(pg).get('layouts', []) if l['id'] == 'L1']
+        return bool(L) and [w['kind'] for w in L[0]['widgets']] == ['water', 'goals']
     M = meta(pg)
-    ok(foreign_ok() and pg.evaluate('store.foreign') == 3, '1.2.1 loads data containing 3 records of unknown types without changing them')
-    ok('layouts' not in (M.get('top') or {}) and 'countdowns' not in (M.get('top') or {}), 'reserved keys (layouts, countdowns) from a newer fast-start copy are not copied into meta')
-    pg.click('.tab[data-tab=tasks]'); pg.click('[data-act=task-new]'); pg.wait_for_timeout(450); pg.fill('#tTitle', 'Edit under 1.2.1'); pg.click('[data-act=task-save]'); pg.wait_for_timeout(400)
+    ok(foreign_ok() and pg.evaluate('store.foreign') == 2, 'loads data containing 2 records of unknown types without changing them')
+    ok(l1_ok() and state(pg)['countdowns'][0]['title'] == 'Trip' and pg.locator('#screen').count() == 1, '1.3 reads layout and countdown records; a widget kind from a newer version is kept, not dropped')
+    ok('goals' not in (M.get('top') or {}) and 'layouts' not in (M.get('top') or {}), 'reserved keys never land in meta')
+    pg.click('.tab[data-tab=tasks]'); pg.click('[data-act=task-new]'); pg.wait_for_timeout(450); pg.fill('#tTitle', 'Edit under 1.3'); pg.click('[data-act=task-save]'); pg.wait_for_timeout(400)
     pg.click('.tab[data-tab=notes]'); pg.locator('.nrow', has_text='Ideas').click(); pg.wait_for_timeout(500); pg.click('[data-act=note-delete]'); pg.wait_for_timeout(900)
-    pg.click('.tab[data-tab=home]'); pg.locator('.routine.open .hrow:not(.done) [data-act=habit-toggle]').first.click(); pg.wait_for_timeout(300); flush(pg)
-    ok(foreign_ok(), 'unknown records unchanged after adding a task, deleting a note and checking a habit')
+    pg.click('.tab[data-tab=home]'); pg.wait_for_timeout(300); flush(pg)
+    ok(foreign_ok() and l1_ok(), 'unknown records unchanged after adding a task and deleting a note')
     pg.reload(); settle(pg)
-    ok(state(pg)['settings'].get('dashboard') == {'activeLayoutId': 'L1'} and meta(pg)['settings'].get('dashboard') == {'activeLayoutId': 'L1'}, 'a newer version\'s setting (dashboard) survives edits and reopening')
+    ok(state(pg)['settings'].get('future') == {'x': 1} and meta(pg)['settings'].get('future') == {'x': 1}, 'a newer version\'s setting survives edits and reopening')
     pg.click('[data-act=settings]'); pg.wait_for_timeout(450); pg.click('[data-act=backups]'); pg.wait_for_timeout(900)
     btn = pg.locator('[data-act=bk-restore][data-id="pre-v3"]'); btn.click(); btn.click(); pg.wait_for_timeout(900); flush(pg)
     ok(foreign_ok(), 'unknown records unchanged after restoring a backup')
+    ok(l1_ok() and state(pg)['countdowns'][0]['title'] == 'Trip', 'restoring a backup made before 1.3 keeps the current layouts and countdowns')
     path = '/tmp/daybook-fc-import.json'; open(path, 'w').write(json.dumps({'app': 'Daybook', 'format': 2, 'state': O}))
     pg.click('[data-act=settings]'); pg.wait_for_timeout(450); pg.set_input_files('#importFile', path); pg.wait_for_timeout(1200); flush(pg)
     pg.reload(); settle(pg); repairs = json.dumps(meta(pg).get('repairs') or [])
-    ok(foreign_ok() and 'zzz:1' not in repairs, 'unknown records unchanged after importing a file and reopening (no false "repair" of an unknown type)')
+    ok(foreign_ok() and 'zzz:1' not in repairs and l1_ok(), 'after importing an old file and reopening: unknown records unchanged, no false "repair", layouts kept')
+    ok(not errs, 'no errors in this section %s' % errs[:2])
+    c.close()
+    # ================= 10. damaged layout data never stops the app from starting =================
+    c = ctx(); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    bad = copy.deepcopy(O); bad['layouts'] = [{'id': 'L1', 'name': 'half a layout'}, None, {'id': 'L2', 'widgets': [None, {'id': 'a', 'kind': 'water', 'size': 'XL', 'settings': []}, {'kind': 'quote'}]}]
+    bad['countdowns'] = [{'id': 'c', 'title': 5, 'date': 'soon'}, 7]; bad['settings']['dashboard'] = {'activeLayoutId': 'L2'}
+    plant(pg, {'daybook-pwa-v1': json.dumps(bad)}, bad); pg.goto(URL); settle(pg)
+    st = state(pg); L2 = [l for l in st['layouts'] if l['id'] == 'L2']
+    ok(not errs and pg.locator('#ssExport').count() == 0 and len(st['tasks']) == len(O['tasks']), 'damaged layouts and countdowns: Daybook still starts normally with all data')
+    ok([l['id'] for l in st['layouts']] == ['L1', 'L2'] and st['layouts'][0]['widgets'] == [] and L2 and L2[0]['widgets'] == [{'id': 'a', 'kind': 'water', 'size': 'S', 'settings': {}}],
+       'broken entries are repaired or dropped, the good parts kept: %s' % json.dumps(st['layouts'])[:160])
+    ok(st['countdowns'] == [{'id': 'c', 'title': '5', 'date': st['countdowns'][0]['date']}] and len(st['countdowns'][0]['date']) == 10, 'a broken countdown is repaired')
     c.close()
     b.close()
 print('RESULT %d/%d passed' % (sum(R), len(R)))

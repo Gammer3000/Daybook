@@ -6,7 +6,7 @@ One command runs everything:
 bash tests/run_all.sh
 ```
 
-It serves this checkout locally and builds the synthetic fixtures. It also extracts the live 1.1.2 build (commit `f01fc28`, branch `rollback-v1.1.2`) for the update and pixel tests, runs every suite, and prints a summary. It exits non-zero if anything fails. **Do not deploy unless it ends with `ALL SUITES PASSED`.**
+It serves this checkout locally and builds the synthetic fixtures. It also extracts the live 1.1.2 build (commit `f01fc28`, branch `rollback-v1.1.2`) for the update and pixel tests, 1.2.0 (`80f8221`) and 1.2.1 (`6b70187`, branch `rollback-v1.2.1`) for the rollback sequence, and the deployed release for the Classic comparison, runs every suite, and prints a summary. It exits non-zero if anything fails. **Do not deploy unless it ends with `ALL SUITES PASSED`.**
 
 **Requirements:**
 - Python 3 with Playwright and Pillow: `pip install playwright pillow && python3 -m playwright install chromium`
@@ -25,7 +25,9 @@ It serves this checkout locally and builds the synthetic fixtures. It also extra
 | touch | `test_touch.py` | No double-tap zoom; pinch-zoom still allowed |
 | gestures | `test_gestures.py` | Finger swipe scrolling (page and sheets) and two-finger pinch |
 | selection | `test_selection.py` | Interface text never highlights; notes and fields select, copy, cut and paste |
-| migration | `test_migration.py` | 1.0, 1.1, 1.1.2, large, unusual and oldest-shape data migrate with nothing lost; backups; restore and export round-trips; failure fallback; repair; history kept; Erase + Undo; safe start |
+| migration | `test_migration.py` | 1.0, 1.1, 1.1.2, large, unusual and oldest-shape data migrate with nothing lost; backups; restore and export round-trips; failure fallback; repair; history kept; Erase + Undo; safe start; records from newer versions untouched; damaged layout data still starts |
+| dashboard | `test_dashboard.py` | 1.3 Home: Classic for new and upgrading users (whole page pixel-identical to the deployed build in 3 themes), edit mode, every widget at every size, widget settings, countdowns (incl. daylight saving), hide/show, Move up/down, keyboard moves, touch drag vs scroll, long-press, Undo, all 5 layouts, rename/reset/restore Classic, delete safeguards, persistence, no copied data, export/import, 4 phone widths × 3 looks × 5 layouts, motion, dark mode, offline, no duplicate function names across scripts |
+| rollback-sequence | `test_rollback.py` | On one web address with a copy of real data: 1.2.0 → 1.2.1 → 1.3 (make layouts) → back to 1.2.1 (keep using it) → 1.3: nothing lost, dashboard back exactly |
 | sw-update | `test_sw_update.py` | An installed 1.1.2 copy updates itself, migrates, drops old caches, and launches offline |
 | pixel-vs-1.1.2 | `pixel_compare.py` | 33 screens (4 tabs + 7 sheets × 3 themes) match 1.1.2 pixel for pixel, except the listed intended changes |
 | push-server | `test_push_server.mjs` | Reminder server: encryption, VAPID, scheduling, smart skipping, KV usage |

@@ -17,8 +17,8 @@
    are left exactly as they are — never rebuilt, never marked deleted. Top-level keys reserved for newer versions are
    never copied into meta.top either, so a rollback can't create stale duplicates. */
 var RESERVED_KEYS=['layouts','countdowns','goals','milestones','events','projects','journal','focus','trackers'];
-var DB3='daybook3',SCHEMA=3,FALLBACK_KEY='daybook-fallback',APP_SCHEMA_KEYS=['habits','tasks','notes','folders','reminders','log','settings'];
-var COLL=[['habit','habits'],['task','tasks'],['note','notes'],['reminder','reminders']];
+var DB3='daybook3',SCHEMA=3,FALLBACK_KEY='daybook-fallback',APP_SCHEMA_KEYS=['habits','tasks','notes','folders','reminders','log','settings','layouts','countdowns'];
+var COLL=[['habit','habits'],['task','tasks'],['note','notes'],['reminder','reminders'],['layout','layouts'],['countdown','countdowns']];
 var PARENT={task:{field:'category',ptype:'list'},note:{field:'folder',ptype:'folder'}};
 var store={mode:'pending',db:null,last:Object.create(null),lastDays:Object.create(null),lastMeta:Object.create(null),
   nameIds:{folder:Object.create(null),list:Object.create(null)},dirty:false,writing:null,again:false,report:null};
@@ -111,8 +111,8 @@ function fromRecords(recs,days,meta){
 }
 
 /* ---------- validation: block only structurally broken records; flag the rest (never drop your data) ---------- */
-var TYPES={habit:1,task:1,note:1,reminder:1,folder:1,list:1};
-var REQUIRED={habit:['id','name'],task:['id','title'],note:['id'],reminder:['id','time'],folder:['name'],list:['name']};
+var TYPES={habit:1,task:1,note:1,reminder:1,folder:1,list:1,layout:1,countdown:1};
+var REQUIRED={habit:['id','name'],task:['id','title'],note:['id'],reminder:['id','time'],folder:['name'],list:['name'],layout:['id','name','widgets'],countdown:['id','title','date']};
 function checkRecord(r,warn){
   if(!r||typeof r.id!=='string'||!r.id)return 'record without an id';
   if(!TYPES[r.type])return 'unknown type '+r.type;

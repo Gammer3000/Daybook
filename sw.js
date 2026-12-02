@@ -1,9 +1,9 @@
 /* Daybook service worker: offline app shell + notifications.
    On every release bump APP here AND the ?v= on the CSS/JS links in index.html (tests check they match).
    Versioned URLs mean an older worker can never serve old scripts to a new page. */
-const APP = '1.2.1';
+const APP = '1.3.0';
 const VERSION = 'daybook-' + APP;
-const SCRIPTS = ['core', 'data', 'store', 'logic', 'render', 'look', 'drop', 'sheets', 'reminders', 'events', 'boot'];
+const SCRIPTS = ['core', 'data', 'store', 'logic', 'render', 'look', 'drop', 'sheets', 'reminders', 'dash', 'events', 'boot'];
 const SHELL = ['./', './index.html', './css/app.css?v=' + APP,
   ...SCRIPTS.map((f) => './js/' + f + '.js?v=' + APP),
   './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png',

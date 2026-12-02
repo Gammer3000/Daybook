@@ -40,6 +40,7 @@ document.addEventListener('click',function(e){
   var a=el.getAttribute('data-act');
   var hid=(el.closest('[data-hid]')||{}).getAttribute?el.closest('[data-hid]').getAttribute('data-hid'):null;
   var tid=el.closest('[data-tid]')?el.closest('[data-tid]').getAttribute('data-tid'):null;
+  if(dashAction(a,el))return;
   switch(a){
     case 'tab':if(ui.sheet)closeSheet();setTab(el.getAttribute('data-tab'));break;
     case 'settings':settingsSheet();break;
@@ -153,6 +154,7 @@ document.addEventListener('input',function(e){
   if(id==='tTitle'){var b=$('[data-act="task-save"]');if(b)b.disabled=!e.target.value.trim()}
   if(id==='nTitle'||id==='nBody')noteInput();
   if(id==='sName'){state.settings.name=e.target.value.trim();saveLocal()}
+  if(dashInput(e))return;
   if(id==='apRadius'){ui.ap.look.radius=+e.target.value;$('#apRadiusL').textContent=radiusLabel(+e.target.value);ui.ap.themeId=matchThemeId(ui.ap.look,ui.ap.themeId);apPreview()}
   if(id==='apHeading'){ui.ap.look.heading=+e.target.value;$('#apHeadingL').textContent=Math.round(e.target.value*100)+'%';ui.ap.themeId=matchThemeId(ui.ap.look,ui.ap.themeId);apPreview()}
   if(id==='apAccentC'){ui.ap.look.accent=e.target.value;ui.ap.themeId=matchThemeId(ui.ap.look,ui.ap.themeId);apPreview()}
@@ -163,6 +165,7 @@ document.addEventListener('change',function(e){
   if(id==='hOpt')previewHabit();
   if(id==='nFolder')noteInput();
   if(id==='sName')saveSettingsInputs();
+  if(dashChangeEvt(e))return;
   if(id==='apBoldHead')apSet('boldHead',e.target.checked);
   if(id==='apAccentC'||id==='apBgC'||id==='apRadius'||id==='apHeading')apRender();
   if(id==='importFile'&&e.target.files&&e.target.files[0])importBackup(e.target.files[0]);
@@ -171,6 +174,7 @@ document.addEventListener('change',function(e){
   if(/^(re|push)/.test(id))reminderEditorInput&&reminderEditorInput(e.target);
 });
 document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&!ui.sheet&&ui.dashEdit){exitEdit();return}
   if(e.key==='Escape'&&ui.sheet){if(ui.sheet==='settings')saveSettingsInputs();closeSheet();renderAll();return}
   if(e.key==='Enter'&&(e.target.id==='reTitle'||e.target.id==='pushUrl')){e.preventDefault();var bb=e.target.id==='pushUrl'?$('[data-act="push-connect"]'):$('.sheet-head .r');if(bb&&!bb.disabled)bb.click()}
   var g=e.target.closest&&e.target.closest('[data-grip]');

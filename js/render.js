@@ -5,36 +5,9 @@
 /* ================= render: Home ================= */
 function greeting(){var h=new Date().getHours();return h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
 function renderHome(){
-  var s=state.settings,total=required().length,done=doneReq(),pct=Math.round(pctToday()*100),st=streak();
-  var C=2*Math.PI*51,off=C*(1-pct/100);
-  var d=new Date();
-  var full=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-  var msg=allDone()?'<b>Every habit done.</b> Enjoy the rest of your day.':
-    pct>=goal()*100?'<b>Today counts toward your streak.</b> Keep going if you have it in you.':
-    pct>=50?'<b>Over halfway there.</b> '+(total-done)+' habits left today.':
-    done>0?'<b>Good start.</b> '+(total-done)+' habits to go, one at a time.':
-    '<b>Fresh day, fresh start.</b> Begin with something small.';
-  var dayIdx=Math.floor((parseYmd(today())-new Date(d.getFullYear(),0,0))/864e5);
-  var r=dayRec(),w=r.w||0,g=s.waterGoal;
-  var html=installHint()+'<header class="top"><div><div class="eyebrow">'+esc(full)+'</div><h1 class="title">'+greeting()+(s.name?', '+esc(s.name):'')+'</h1></div>'+
-    '<div class="top-actions"><button class="rbtn" data-act="settings" aria-label="Settings">'+I.gear+'</button></div></header>'+
-    '<section class="card" aria-label="Today’s progress"><div class="summary">'+
-      '<div class="ring" role="img" aria-label="'+pct+'% of habits done"><svg viewBox="0 0 118 118"><circle class="trk" cx="59" cy="59" r="51"/><circle class="val" cx="59" cy="59" r="51" style="stroke-dasharray:'+C.toFixed(1)+';stroke-dashoffset:'+off.toFixed(1)+'"/></svg><div class="ring-c"><b class="num">'+pct+'%</b><span>today</span></div></div>'+
-      '<div class="sum-r">'+
-        '<div class="stat">'+tile('star','lilac','sm')+'<div><b class="num">'+done+'<span style="display:inline;font-size:15px;color:var(--faint)"> / '+total+'</span></b><span>habits done</span></div></div>'+
-        '<div class="stat">'+tile('flame','peach','sm')+'<div><b class="num">'+st+'</b><span>day streak'+(best()>st?' · best '+best():'')+'</span></div></div>'+
-      '</div></div>'+
-      '<p class="msg">'+msg+'</p>'+
-      '<div class="week" aria-label="Last 7 days">'+week().map(function(x){return '<div class="wd'+(x.hit?' hit':'')+(x.today?' today':'')+'"><i style="--h:'+Math.round(x.p*100)+'%"></i>'+x.l+'</div>'}).join('')+'</div>'+
-    '</section>'+
-    (allDone()?'<section class="card celebrate" role="status">'+'<span class="tile lg" style="background:var(--card);color:var(--i-green)" aria-hidden="true">'+H.trophy+'</span>'+'<div><b>All habits complete!</b><span>You took care of yourself today. Streak: '+st+(st===1?' day':' days')+'.</span></div></section>':'')+
-    '<section class="card quote">'+tile('sun','yellow')+'<div><p>'+esc(QUOTES[dayIdx%QUOTES.length])+'</p><small>Today’s thought · new every morning</small></div></section>'+
-    waterCard()+taskProgressCard()+upcomingCard()+
-    '<div class="sec"><h2>Today’s priorities</h2><button class="textbtn" data-act="tab" data-tab="tasks">See all</button></div>'+priorities()+
-    '<div class="sec"><h2>Routines</h2><button class="textbtn" data-act="tab" data-tab="habits">Edit</button></div>'+
-    PERIODS.map(routineCard).join('')+
-    syncLine();
-  return html;
+  // 1.3: Home is the active dashboard layout (js/dash.js). Classic reproduces the 1.2 Home exactly.
+  if(ui.dashEdit)return renderDashboard();
+  return installHint()+renderDashboard()+syncLine()+'<button class="textbtn dash-edit-btn" data-act="dash-edit">Edit Home</button>';
 }
 function isStandalone(){return !!(navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches))}
 function installHint(){
@@ -56,13 +29,13 @@ function upcomingCard(){
   return '<div class="sec"><h2>Upcoming reminders</h2><button class="textbtn" data-act="reminders">Edit</button></div>'+
     '<div class="list">'+(up.length?up.map(function(u){return '<div class="urow"><span class="t">'+esc(u.when)+'</span><span class="row-main"><span class="row-title" style="font-size:15px">'+esc(u.title)+'</span></span></div>'}).join(''):'<div class="empty">No reminders turned on.</div>')+'</div>';
 }
-function waterCard(){
+function waterCard(noDots){
   var s=state.settings,w=dayRec().w||0,g=s.waterGoal,oz=s.glassOz;
   var dots='';for(var i=0;i<Math.max(g,w);i++)dots+='<i class="'+(i<w?'on':'')+(ui.wNew&&i===w-1?' new':'')+'"></i>';
   return '<section class="card water" style="margin-top:calc(12px*var(--d))" aria-label="Water">'+
     '<button class="dropbox" data-act="drop-tap" aria-label="Water drop, '+w+' of '+g+' glasses. Tap to splash.">'+dropCanvas('home',w/g)+'</button>'+
     '<button class="drop-btn" data-act="water-sheet" aria-label="Open water tracker">'+
-    '<span class="water-main"><b class="num">'+w+' <small>/ '+g+' glasses</small></b><span class="row-sub">'+(w*oz)+' of '+(g*oz)+' oz'+(w>=g?' · goal reached':'')+'</span><span class="glasses" aria-hidden="true">'+dots+'</span></span></button>'+
+    '<span class="water-main"><b class="num">'+w+' <small>/ '+g+' glasses</small></b><span class="row-sub">'+(w*oz)+' of '+(g*oz)+' oz'+(w>=g?' · goal reached':'')+'</span>'+(noDots?'':'<span class="glasses" aria-hidden="true">'+dots+'</span>')+'</span></button>'+
     '<div class="wbtns"><button class="addw" data-act="water-add" aria-label="Add a glass of water">'+I.plus+'</button>'+
     (w>0?'<button class="subw" data-act="water-sub" aria-label="Remove a glass">Undo</button>':'<span class="subw" aria-hidden="true">&nbsp;</span>')+'</div></section>';
 }
@@ -186,7 +159,7 @@ var TABS=['home','habits','tasks','notes'];
 function setTab(t){
   if(t===ui.tab){window.scrollTo({top:0,behavior:reduced()?'auto':'smooth'});return}
   var dir=TABS.indexOf(t)>TABS.indexOf(ui.tab)?'in-r':'in-l';
-  ui.scroll[ui.tab]=window.scrollY;ui.tab=t;ui.edit=false;
+  ui.scroll[ui.tab]=window.scrollY;ui.tab=t;ui.edit=false;ui.dashEdit=false;
   var el=$('#screen');el.classList.remove('screen','in-r','in-l');void el.offsetWidth;el.classList.add('screen',dir);
   var tb=$('.tab[data-tab="'+t+'"]');if(tb){tb.classList.remove('bounce');void tb.offsetWidth;tb.classList.add('bounce');setTimeout(function(){tb.classList.remove('bounce')},600)}
   renderAll();window.scrollTo(0,ui.scroll[t]||0);

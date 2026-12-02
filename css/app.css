@@ -448,3 +448,56 @@ ol.steps li{margin-bottom:6px}
 @media (min-width:520px){body{background:var(--outer)}.app{background:var(--bg);min-height:100%}}
 @media (max-width:359px){.title{font-size:calc(28px*var(--fs)*var(--hs))}.ring,.ring svg{width:100px;height:100px}.summary{gap:12px;padding:14px}}
 
+
+/* ---------- 1.3 dashboard ---------- */
+.w{display:contents}
+.wrow{display:flex;gap:12px;margin-top:calc(12px*var(--d))}
+.wrow>.w{display:block;flex:1 1 0;min-width:0}
+.wrow>.w.ghost{visibility:hidden}
+.top.bare{padding-bottom:4px}
+.top[data-big]{align-items:flex-start}
+.greet-w{padding-top:calc(16px*var(--d))}
+.clockbig{font:800 calc(46px*var(--fs)*var(--hs))/1 var(--round);letter-spacing:-.02em;margin-bottom:6px}
+.title.gsm{font-size:calc(22px*var(--fs)*var(--hs))}
+.wsm{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:calc(14px*var(--d)) 14px;height:100%;min-height:calc(118px*var(--d));width:100%;text-align:left;position:relative}
+.wsm .wsm-l{font-size:calc(13px*var(--fs));color:var(--muted);line-height:1.3}
+.wsm .wsm-l b{color:var(--text);font-size:calc(15px*var(--fs))}
+.wsm .wsm-t{font-weight:var(--w-strong);font-size:calc(14px*var(--fs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.wsm .late{color:var(--danger);font-weight:600}
+.wbig{font:800 calc(30px*var(--fs))/1 var(--round)}
+.ring.sm{width:72px;height:72px}.ring.sm svg{width:72px;height:72px}.ring.sm circle{stroke-width:9}.ring.sm .ring-c b{font-size:calc(17px*var(--fs))}
+.water-s{align-items:center;text-align:center}
+.water-s .dropbox,.water-s .dropbox canvas{width:56px;height:60px}
+.addw.sm{position:absolute;right:10px;bottom:10px;width:34px;height:34px}.addw.sm svg{width:18px;height:18px}
+.wtap{border:0;font:inherit;color:inherit;cursor:pointer}
+.wmd{display:flex;align-items:center;gap:12px;padding:calc(14px*var(--d)) 16px;margin-top:calc(12px*var(--d));width:100%;text-align:left}
+.cd-num{display:flex;flex-direction:column;align-items:flex-end}.cd-num b{font:800 calc(26px*var(--fs))/1 var(--round)}.cd-num small{font-size:calc(12px*var(--fs));color:var(--muted)}
+.hsm{padding:6px 0;margin-top:calc(12px*var(--d))}
+.hsm-row{display:flex;align-items:center;gap:12px;width:100%;padding:calc(8px*var(--d)) 14px;text-align:left}
+.hsm-row b{display:block;font-size:calc(15px*var(--fs))}
+.cu{width:100%;text-align:left}
+.dash-edit-btn{display:block;margin:6px auto 0;font-size:calc(15px*var(--fs))}
+/* edit mode */
+.dedit-top .textbtn:disabled{color:var(--faint)}
+.lchips{margin-bottom:6px}
+.dhint{margin:0 4px 10px!important}
+.we{display:block;position:relative;margin-top:calc(12px*var(--d));padding:6px 6px 8px;border-radius:calc(22px*var(--rk));box-shadow:inset 0 0 0 1.5px var(--sep);background:color-mix(in srgb,var(--bg) 70%,var(--fill))}
+.wrow>.we{margin-top:0}
+.wrow:has(>.we){margin-top:calc(12px*var(--d))}
+.we .wbody{pointer-events:none;user-select:none;-webkit-user-select:none}
+.we .wbody>:first-child{margin-top:4px!important}
+.we .wbody .sec{margin-top:6px}
+.wtool{display:flex;align-items:center;gap:4px;padding:0 2px 2px;min-height:36px}
+.wname{flex:1;min-width:0;font-size:calc(13px*var(--fs));font-weight:650;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws .wtool{justify-content:space-between}
+.wgrip{width:40px;height:36px;display:grid;place-items:center;color:var(--muted);touch-action:none;cursor:grab;border-radius:10px}
+.wgrip svg{width:20px;height:20px}
+.wbtn{min-width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--accent);font:700 calc(13px*var(--fs)) var(--round);box-shadow:var(--cshadow)}
+.wbtn svg{width:17px;height:17px}
+.wminus{color:var(--danger)}
+.lifting{z-index:25;position:relative;box-shadow:0 16px 40px rgba(0,0,0,.22);transition:none!important}
+html[data-motion=full] .lifting{transform-origin:50% 40%}
+.dropbar{position:fixed;height:4px;border-radius:2px;background:var(--accent);z-index:30;pointer-events:none}
+.dadd{margin-top:18px}
+.theme-sw{color:var(--text);font-weight:700;box-shadow:inset 0 0 0 1px var(--sep)}
+@media (max-width:359px){.wrow{flex-direction:column}.wrow>.w.ghost{display:none}}

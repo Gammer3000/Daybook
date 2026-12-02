@@ -1,5 +1,105 @@
 # Daybook changelog
 
+## 1.3.0 (Phase 2: customizable Home) · 2026-12-02
+
+Home is now a dashboard you can rearrange. **Nothing changes until you choose to edit it:** everyone, new and upgrading, starts on the **Classic** layout, which is the old Home pixel for pixel plus one small **Edit Home** link at the bottom. Tabs and navigation are unchanged.
+
+### What's new
+- **Edit Home** works like the iPhone Home Screen. To enter edit mode, long-press any widget, tap **Edit Home** at the bottom, or go to Settings › Appearance › **Home screen**. In edit mode:
+  - **Rearrange:** drag a widget by its handle. A normal swipe still scrolls.
+  - **Resize:** tap the size button to cycle S, M and L.
+  - **Customize:** the gear opens that widget's settings.
+  - **Hide:** the minus button hides a widget. Hidden widgets keep their settings and come back from **Add widget**.
+  - **Accessible controls:** **Move up** and **Move down** are in each widget's settings, and the arrow keys work on the handle.
+- **Undo:** every change saves instantly, and **Undo** at the top reverses the most recent changes, one at a time, up to 40.
+- **11 widgets:** greeting (optional live clock), progress ring, habits, tasks (count, all or due-today), task progress, task summary, water, reminders, quote, **countdown** (new) and **Coming up**. Coming up shows the next 3–14 days of task deadlines, countdowns and today's reminders. Widgets show your real data; checking a habit or task in a widget is the same as checking it in its tab.
+- **Countdowns:** set a title, date, optional time and color. They count correctly across daylight-saving changes.
+- **5 built-in layouts:**
+
+  | Layout | Focus |
+  | --- | --- |
+  | Classic | The original Home |
+  | Today | Today's tasks |
+  | Focus day | Large clock, 8 tasks |
+  | Wellness | Water, routines, quote |
+  | Planner | 2 weeks ahead, 2 countdowns |
+
+  Make as many layouts as you like: start from a copy or any built-in, then rename, duplicate, switch, **Reset** to its original, or **Restore the Classic layout** (it is recreated even if deleted).
+- **Accident protection:**
+  - Deleting a layout takes two taps and can be undone.
+  - The last layout can't be deleted.
+  - Hiding a widget never deletes its settings.
+  - Restoring a backup made before 1.3 keeps your current layouts and countdowns.
+- **Appearance:** respects theme, dark mode, colors, fonts, density and the motion setting. Full motion slides widgets into place; Reduced and Off snap them.
+
+### How it's stored
+- Layouts and countdowns are records (`layout:…`, `countdown:…`) in the same `daybook3` store, included in exports, backups and restores.
+- Widgets only point at data by id and never copy it.
+- Damaged layout or countdown entries, such as from a hand-edited file, are repaired on load instead of stopping Daybook from starting.
+- Widget kinds from a future version are kept, not dropped.
+
+### Fixed during testing
+- **Drag never dropped:** the drag code's `endDrag` had the same name as the list-reorder `endDrag` in `events.js`, which loads later and silently replaced it. It was renamed, and a test now fails if any two scripts declare the same function name.
+- **Start-up failure on damaged layouts:** a fast-start copy with a layout missing its widget list made start-up fail. Start-up now repairs it (see above).
+
+### Files changed
+- **New:** `js/dash.js` (widgets, layouts, edit mode, Undo, countdowns).
+- **App code:**
+  - `js/store.js`: layout and countdown record types.
+  - `js/data.js`: dashboard set-up on load.
+  - `js/render.js`: Home renders the dashboard.
+  - `js/events.js`, `js/sheets.js`: the Home screen row.
+  - `js/reminders.js`: restores keep layouts.
+  - `css/app.css`, `js/core.js`, `sw.js`, `index.html`: versions and the new script.
+- **New tests:** `tests/test_dashboard.py` (75 checks) and `tests/test_rollback.py` (16 checks).
+- **Updated tests:** `tests/test_migration.py` (forward compatibility now uses truly unknown types, plus a damaged-data section) and `tests/pixel_compare.py` (waits for Chrome's scroll restoration before resetting the scroll, which made the comparison flaky).
+
+### Upgrade and rollback sequence (tested on a copy of real data, never your own)
+1.2.0 → 1.2.1 → 1.3 (create 2 layouts and a countdown) → **roll back to 1.2.1** (add a task, complete one, rename a habit, add water) → 1.3 again. Results:
+- 1.2.1 left the dashboard records untouched.
+- Back on 1.3, the layouts, edits, countdown and active layout returned exactly as they were.
+- Every change made while rolled back was kept, with no tasks or habits lost or duplicated and no errors.
+
+### Tests (bash tests/run_all.sh): all passed
+
+| Suite | Result |
+| --- | --- |
+| core | 46/46 |
+| appearance | 89/89 |
+| touch | 21/21 |
+| gestures | 3/3 |
+| selection | 37/37 |
+| migration | 110/110 |
+| dashboard (new) | 75/75 |
+| upgrade/rollback sequence (new) | 16/16 |
+| service worker update from 1.1.2 | 9/9 |
+| service worker update from live 1.2.1 | 9/9 |
+| pixel comparison with 1.1.2 | 33/33 identical or intended |
+| reminder server | 18/18 |
+| app → server integration | 1/1 |
+
+### Known limitations
+- **Not tested on Safari, WebKit or an installed Home Screen copy.** All tests run in Chrome set up like an iPhone (390×844 touch screen, plus 320, 375 and 430 widths). Drag, long-press and scrolling need checking on your iPhone (list below).
+- **Long-press vs iOS:** on iOS a long-press can also trigger text selection or a callout. Interface text can't be selected, which should prevent this, but it is unverified on a real iPhone.
+- **Chrome reload quirk:** after reloading on a non-Home tab in desktop Chrome, scroll restoration can land at a different spot than in 1.2. Opening the app normally and tapping tabs are unaffected.
+- **Rollback limits:**
+  - While rolled back to 1.2.1, Home shows the old fixed layout, and backups or exports made there don't include layouts. Your layouts stay saved and come back on 1.3.
+  - Rolling back to **1.2.0** (not 1.2.1) would delete them. Use the `rollback-v1.2.1` branch.
+- **Not in this release:** Goals, Focus and Events widgets wait for those features, and Weather is deferred.
+
+### Check on your iPhone
+1. Open Daybook and confirm Home looks exactly as before, with **Edit Home** at the bottom.
+2. Long-press a widget: edit mode should open with no text selection or callout.
+3. Drag a widget by its handle (⠿) past the bottom of the screen: the page should auto-scroll and the widget should drop where the blue bar shows.
+4. In edit mode, swipe on a widget's body: the page should scroll and nothing should move.
+5. Resize, hide and Undo a few times, then close Daybook fully, reopen it and confirm the changes stuck.
+6. Try the Planner layout, add a countdown, then **Restore the Classic layout**.
+7. Turn on airplane mode and reopen Daybook: Home should load on your layout.
+8. Try dark mode, Large text and Reduce Motion (iOS setting) in edit mode.
+
+### Rollback
+If something goes wrong, redeploy branch `rollback-v1.2.1`. Your data, including layouts, is kept.
+
 ## 1.2.1 (compatibility and rollback release) · 2026-12-02
 
 No visible changes. This release makes it safe to roll back from 1.3 (the dashboard) and fixes how updates arrive on installed copies.

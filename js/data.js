@@ -62,5 +62,6 @@ function migrate(){
   if(!s.icon)s.icon='original';
   state.habits.forEach(function(h){if(h.remind==null)h.remind=false;if(h.time==null)h.time=''});
   state.tasks.forEach(function(t){if(t.time==null)t.time='';if(t.remind==null)t.remind=false});
+  ensureDashboard();
 }
 

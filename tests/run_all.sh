@@ -7,7 +7,7 @@
 set -u
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-PORT="${PORT:-8765}"; OLDPORT=$((PORT + 1))
+PORT="${PORT:-8765}"; OLDPORT=$((PORT + 1)); PREVPORT=$((PORT + 2))
 export DAYBOOK_URL="http://localhost:${PORT}/"
 export DAYBOOK_OUT="${DAYBOOK_OUT:-/tmp/daybook-test-out}"
 mkdir -p "$DAYBOOK_OUT"
@@ -19,12 +19,17 @@ mkdir -p tests/.build && cp push-server.js tests/.build/push-server.mjs
 OLD="$DAYBOOK_OUT/build-1.1.2"
 if [ ! -f "$OLD/index.html" ]; then mkdir -p "$OLD" && git archive f01fc28 | tar -x -C "$OLD"; fi   # f01fc28 = 1.1.2 (last single-file build)
 PREV="$(mktemp -d "${TMPDIR:-/tmp}/daybook-prev.XXXXXX")" && git archive "${PREV_REF:-origin/main}" | tar -x -C "$PREV"   # the currently deployed release (override with PREV_REF)
+B120="$DAYBOOK_OUT/build-1.2.0"; B121="$DAYBOOK_OUT/build-1.2.1"     # for the upgrade/rollback sequence
+if [ ! -f "$B120/index.html" ]; then mkdir -p "$B120" && git archive 80f8221 | tar -x -C "$B120"; fi
+if [ ! -f "$B121/index.html" ]; then mkdir -p "$B121" && git archive 6b70187 | tar -x -C "$B121"; fi   # 6b70187 = rollback-v1.2.1
 
 python3 -m http.server "$PORT" --bind 127.0.0.1 > "$DAYBOOK_OUT/server.log" 2>&1 &
 SRV=$!
 (cd "$OLD" && python3 -m http.server "$OLDPORT" --bind 127.0.0.1 > "$DAYBOOK_OUT/server-old.log" 2>&1) &
 SRV_OLD=$!
-trap 'kill $SRV $SRV_OLD 2>/dev/null' EXIT
+(cd "$PREV" && python3 -m http.server "$PREVPORT" --bind 127.0.0.1 > "$DAYBOOK_OUT/server-prev.log" 2>&1) &
+SRV_PREV=$!
+trap 'kill $SRV $SRV_OLD $SRV_PREV 2>/dev/null' EXIT
 sleep 1
 
 FAILED=0
@@ -44,6 +49,8 @@ run touch          python3 tests/test_touch.py
 run gestures       python3 tests/test_gestures.py
 run selection      python3 tests/test_selection.py
 run migration      python3 tests/test_migration.py
+DAYBOOK_PREV_URL="http://localhost:${PREVPORT}/" run dashboard python3 tests/test_dashboard.py
+run rollback-sequence      python3 tests/test_rollback.py "$B120" "$B121" "$ROOT"
 run sw-update-from-1.1.2   python3 tests/test_sw_update.py "$OLD" "$ROOT"
 run sw-update-from-live    python3 tests/test_sw_update.py "$PREV" "$ROOT"
 run pixel-vs-1.1.2 python3 tests/pixel_compare.py "http://localhost:${OLDPORT}/" "$DAYBOOK_URL"

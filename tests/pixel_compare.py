@@ -29,7 +29,7 @@ def capture(url, outdir):
             pg.goto(url); pg.wait_for_timeout(300)
             pg.evaluate(INJECT, {'ls': fx['localStorage'], 'idb': fx['indexedDB']}); set_theme(pg, None, theme)
             for i, (tab, action) in enumerate(SHOTS):
-                pg.goto(url + '#' + tab); pg.reload(); pg.clock.run_for(1500); pg.add_style_tag(content=HIDE)
+                pg.goto(url + '#' + tab); pg.reload(); pg.clock.run_for(1500); pg.wait_for_load_state('load'); pg.wait_for_timeout(300); pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(100); pg.evaluate('scrollTo(0,0)'); pg.add_style_tag(content=HIDE)  # same scroll start for both builds (Chrome reload restoration varies)
                 if action == 'appearance':
                     pg.click('[data-act=settings]'); pg.clock.run_for(600); pg.click('[data-act=appearance]'); pg.clock.run_for(900)
                 elif action == 'reminders':
@@ -46,7 +46,9 @@ def capture(url, outdir):
     return files
 fa = capture(BASE, '/tmp/pix/base'); fb = capture(CAND, '/tmp/pix/cand')
 # Intended visual changes, each with its reason. Everything else must match the baseline pixel for pixel.
-ALLOWED = {'minimal-04-home-settings.png': 'v1.2 adds the "Restore an automatic backup" row; compact Minimal theme shows it above the fold'}
+ALLOWED = {'minimal-04-home-settings.png': 'v1.2 adds the "Restore an automatic backup" row; 1.3 adds the "Home screen" row',
+           'original-04-home-settings.png': 'v1.3 adds the "Home screen" row under Appearance',
+           'midnight-04-home-settings.png': 'v1.3 adds the "Home screen" row under Appearance'}
 bad = []
 for f in fa:
     if f in ALLOWED: print('ALLOWED', f, '-', ALLOWED[f]); continue

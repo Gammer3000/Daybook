@@ -279,7 +279,7 @@ function backupsSheet(){
 function restoreAuto(id,el){
   if(!el.classList.contains('confirm')){el.classList.add('confirm');el.textContent='Tap to confirm';setTimeout(function(){if(el.isConnected){el.classList.remove('confirm');el.textContent='Restore'}},4000);return}
   restoreFromBackup(id).then(function(st){
-    var old=JSON.stringify(state);state=st;migrate();lastDay=null;persist();ensureDay();closeSheet();renderAll();
+    var old=JSON.stringify(state);state=keepDashboard(st);migrate();lastDay=null;persist();ensureDay();closeSheet();renderAll();
     toast('Backup restored.',function(){state=JSON.parse(old);migrate();lastDay=null;persist();ensureDay();renderAll()});
   }).catch(function(){toast('That backup couldn’t be restored.')});
 }
@@ -290,7 +290,7 @@ function importBackup(f){
       var obj=JSON.parse(rd.result),st=obj&&obj.state?obj.state:obj;
       if(!valid(st))throw new Error('bad');
       makeBackup('pre-restore');
-      var old=JSON.stringify(state);state=st;migrate();lastDay=null;persist();ensureDay();closeSheet();renderAll();
+      var old=JSON.stringify(state);state=keepDashboard(st);migrate();lastDay=null;persist();ensureDay();closeSheet();renderAll();
       toast('Backup restored.',function(){state=JSON.parse(old);migrate();lastDay=null;persist();ensureDay();renderAll()});
     }catch(e){toast('That file isn’t a Daybook backup.')}
   };
