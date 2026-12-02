@@ -1,5 +1,5 @@
 /* Daybook service worker: offline app shell + notifications. Bump VERSION when files change. */
-const VERSION = 'daybook-1.1.1';
+const VERSION = 'daybook-1.1.2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png',
   './icon-512.png', './icon-maskable-512.png', './favicon-32.png', './push-server.js',
   ...['midnight', 'lavender', 'ocean', 'forest', 'minimal'].flatMap((k) => ['./apple-touch-icon-' + k + '.png', './icon-' + k + '-512.png', './manifest-' + k + '.webmanifest'])];
