@@ -42,6 +42,7 @@ function valid(s){return s&&s.settings&&Array.isArray(s.habits)&&Array.isArray(s
 /* Called first thing in boot.js, once every file has loaded (migrate() uses look.js). */
 function loadInitialState(){
   try{var raw=localStorage.getItem(KEY);state=raw?JSON.parse(raw):null}catch(e){state=null}
+  try{var fb=JSON.parse(localStorage.getItem(FALLBACK_KEY)||'null');if(valid(fb)&&(!valid(state)||(fb.savedAt||0)>(state.savedAt||0)))state=fb}catch(e){}
   bootSavedAt=valid(state)?(state.savedAt||0):0;
   if(!valid(state))state=seed();
   migrate();

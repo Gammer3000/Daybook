@@ -30,6 +30,8 @@ iPhone web apps can't schedule their own notifications. Two ways to get alerts:
 - Everything is saved on your iPhone (IndexedDB) and works offline. No account is needed.
 - It isn't synced between devices. Use Settings › **Export backup** now and then and save the file to iCloud Drive. Use **Restore from backup** on any device.
 - If you delete the Home Screen icon, iPhone deletes Daybook's data too. Export a backup first.
+- Daybook also keeps automatic backups on the phone: one per day (last 7) plus your data from before the 1.2 upgrade. Settings › Backup › **Restore an automatic backup**. They live inside the app, so an exported file is still your safest copy.
+- History (habits and water) is kept forever.
 
 ## Appearance (Settings › Appearance)
 - Light, Dark or Automatic; accent and background colors (presets or any color); card style, corners, density; five fonts, text size, heading size, weight and bold headings.

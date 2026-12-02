@@ -124,8 +124,10 @@ document.addEventListener('click',function(e){
     case 'sgoal':state.settings.streakGoal=+el.getAttribute('data-v');el.parentNode.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b===el)});persist('core');renderAll();break;
     case 'erase':{
       if(!el.classList.contains('confirm')){el.classList.add('confirm');el.textContent='Tap again to erase everything';setTimeout(function(){if(el.isConnected){el.classList.remove('confirm');el.textContent='Erase all Daybook data'}},4000);break}
-      var bk=JSON.stringify(state);state=seed();migrate();lastDay=null;persist();closeSheet();ensureDay();renderAll();
+      var bk=JSON.stringify(state);state=seed();migrate();lastDay=null;closeSheet();ensureDay();renderAll();eraseStorage().then(function(){persist()});
       toast('All data erased',function(){state=JSON.parse(bk);migrate();lastDay=null;persist();ensureDay();renderAll()});break;}
+    case 'backups':if(ui.sheet)closeSheet();setTimeout(backupsSheet,ui.sheet?360:0);break;
+    case 'bk-restore':restoreAuto(el.getAttribute('data-id'),el);break;
     case 'hide-install':state.settings.hideInstall=true;persist();renderAll();break;
     case 'reminders':if(ui.sheet)closeSheet();setTimeout(remindersSheet,ui.sheet?360:0);break;
     case 'rem-new':reminderEditor(null);break;

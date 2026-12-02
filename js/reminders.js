@@ -265,12 +265,31 @@ function exportBackup(){
   }else download();
   function download(){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);toast('Backup downloaded.')}
 }
+function backupsSheet(){
+  ui.sh={};
+  openSheet('backups',head('Automatic backups','Close','','')+'<div class="sheet-body" id="bkBody"><div class="empty">Loading…</div></div>');
+  listBackups().then(function(all){var b=$('#bkBody');if(!b)return;
+    var label={'pre-v3':'Before the 1.2 upgrade (your original)','auto':'Daily backup','pre-restore':'Before a restore'};
+    b.innerHTML=(all.length?'<div class="group">'+all.map(function(x){var c=x.counts||{};
+      return '<div class="frow"><span class="lbl" style="font-size:15px">'+esc(label[x.kind]||x.kind)+'<span class="row-sub">'+esc(fmtStamp(x.created))+' · '+c.habits+' habits, '+c.tasks+' tasks, '+c.notes+' notes, '+c.days+' days</span></span>'+
+        '<button class="textbtn" data-act="bk-restore" data-id="'+esc(x.id)+'">Restore</button></div>'}).join('')+'</div>':'<div class="empty">No automatic backups yet. Daybook makes one each day.</div>')+
+      '<p class="ghint">Daybook keeps one backup per day for the last 7 days, plus your original from before the 1.2 upgrade. Restoring first saves a copy of your current data.</p>';
+  }).catch(function(){var b=$('#bkBody');if(b)b.innerHTML='<div class="empty">Automatic backups aren’t available on this device.</div>'});
+}
+function restoreAuto(id,el){
+  if(!el.classList.contains('confirm')){el.classList.add('confirm');el.textContent='Tap to confirm';setTimeout(function(){if(el.isConnected){el.classList.remove('confirm');el.textContent='Restore'}},4000);return}
+  restoreFromBackup(id).then(function(st){
+    var old=JSON.stringify(state);state=st;migrate();lastDay=null;persist();ensureDay();closeSheet();renderAll();
+    toast('Backup restored.',function(){state=JSON.parse(old);migrate();lastDay=null;persist();ensureDay();renderAll()});
+  }).catch(function(){toast('That backup couldn’t be restored.')});
+}
 function importBackup(f){
   var rd=new FileReader();
   rd.onload=function(){
     try{
       var obj=JSON.parse(rd.result),st=obj&&obj.state?obj.state:obj;
       if(!valid(st))throw new Error('bad');
+      makeBackup('pre-restore');
       var old=JSON.stringify(state);state=st;migrate();lastDay=null;persist();ensureDay();closeSheet();renderAll();
       toast('Backup restored.',function(){state=JSON.parse(old);migrate();lastDay=null;persist();ensureDay();renderAll()});
     }catch(e){toast('That file isn’t a Daybook backup.')}

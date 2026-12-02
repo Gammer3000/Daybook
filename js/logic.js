@@ -19,8 +19,7 @@ function goal(){return (state.settings.streakGoal||80)/100}
 function qualifies(r){return !!r&&r.t>0&&r.n/r.t>=goal()-1e-9}
 function syncToday(){
   var r=dayRec();r.t=required().length;r.n=doneReq();
-  var cut=ymd(addDays(new Date(),-120)),cut2=ymd(addDays(new Date(),-400));
-  Object.keys(state.log).forEach(function(k){if(k<cut2)delete state.log[k];else if(k<cut&&state.log[k].h&&Object.keys(state.log[k].h).length)state.log[k].h={}});
+  // History is kept forever (1.1.2 cleared habit detail after 120 days and deleted days after 400).
 }
 function streak(){
   var s=0,d=addDays(new Date(),-1);
@@ -46,7 +45,7 @@ function curPeriod(){var h=new Date().getHours();return h<12?'morning':h<17?'aft
 function periodHabits(k){return state.habits.filter(function(h){return h.period===k})}
 function periodStats(k){var l=periodHabits(k).filter(function(h){return !h.optional});return {done:l.filter(isDone).length,total:l.length}}
 var lastDay=null;
-function ensureDay(){var k=today();if(lastDay!==k){lastDay=k;dayRec(k);syncToday();saveLocal()}}
+function ensureDay(){var k=today();if(lastDay!==k){var first=lastDay===null;lastDay=k;dayRec(k);syncToday();saveLocal();if(!first)autoBackup()}}
 
 function toggleHabit(id,el){
   var h=state.habits.filter(function(x){return x.id===id})[0];if(!h)return;

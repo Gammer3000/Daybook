@@ -1,0 +1,106 @@
+"""Text selection: interface text never highlights; notes, fields and search select, copy and paste.
+Run via tests/run_all.sh, or: DAYBOOK_URL=http://localhost:8765/ python3 tests/test_selection.py"""
+import os, sys
+URL = os.environ.get('DAYBOOK_URL', 'http://localhost:8765/')
+ORIGIN = URL.rstrip('/').rsplit('/', 0)[0] if False else '/'.join(URL.split('/')[:3])
+CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
+OUT = os.environ.get('DAYBOOK_OUT', '/tmp/daybook-test-out'); os.makedirs(OUT, exist_ok=True)
+from playwright.sync_api import sync_playwright
+R=[]
+def ok(c,m): R.append(bool(c)); print(('PASS ' if c else 'FAIL ')+m, flush=True)
+US="e=>{const s=getComputedStyle(e);return s.webkitUserSelect||s.userSelect}"
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=CHROME)
+    ctx=b.new_context(viewport={'width':390,'height':844},device_scale_factor=3,is_mobile=True,has_touch=True)
+    ctx.grant_permissions(['clipboard-read','clipboard-write'],origin=ORIGIN)
+    pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto(URL); pg.wait_for_timeout(700); cdp=ctx.new_cdp_session(pg)
+    us=lambda sel: pg.locator(sel).first.evaluate(US)
+    sel_text=lambda: pg.evaluate("(()=>{const a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&a.selectionEnd>a.selectionStart)return a.value.slice(a.selectionStart,a.selectionEnd);return String(getSelection())})()")
+    def longpress(sel,ms=1000):
+        pg.locator(sel).first.scroll_into_view_if_needed(); pg.wait_for_timeout(150); bx=pg.locator(sel).first.bounding_box(); x,y=bx['x']+min(30,bx['width']/2),bx['y']+min(22,bx['height']/2)
+        cdp.send('Input.synthesizeTapGesture',{'x':int(x),'y':int(y),'duration':ms,'tapCount':1,'gestureSourceType':'touch'}); pg.wait_for_timeout(400)
+    ok(pg.evaluate("getComputedStyle(document.body).webkitUserSelect||getComputedStyle(document.body).userSelect")!='none','page itself is not globally unselectable (body = auto)')
+    # interface text: not selectable
+    ui=['.tab','.tab-ic svg','.title','.eyebrow','.sec h2','.rbtn','.routine-head','.routine.open .hrow .row-title','.tile','.water-main b','.quote p','.addw']
+    bad=[s for s in ui if us(s)!='none']; ok(not bad,'Home UI text/icons unselectable: '+(str(bad) if bad else 'tabs, title, headers, buttons, habit labels, icons, tiles'))
+    pg.locator('.title').dblclick(); ok(sel_text()=='','double-click on header selects nothing')
+    pg.locator('.routine.open .hrow .row-title').first.click(click_count=3); pg.wait_for_timeout(100)
+    pg.evaluate("getSelection().removeAllRanges()") if False else None
+    longpress('.title'); ok(sel_text()=='','long-press on header selects nothing')
+    longpress('.routine.open .hrow .row-title'); ok(sel_text()=='','long-press on habit label selects nothing')
+    longpress('.quote p'); ok(sel_text()=='','long-press on card text selects nothing')
+    longpress('.tab[data-tab=notes]'); ok(sel_text()=='','long-press on tab: no highlight'); pg.locator('.tab[data-tab=home]').tap(); pg.wait_for_timeout(300)
+    pg.locator('.tab[data-tab=tasks]').tap(); pg.wait_for_timeout(300)
+    pg.locator('[data-act=task-new]').tap(); pg.wait_for_timeout(500)
+    ok(us('#tTitle')=='text','task title input selectable')
+    pg.locator('#tTitle').fill('Buy milk'); pg.locator('[data-act=task-save]').tap(); pg.wait_for_timeout(500)
+    ok(us('.trow .row-title')=='none' and us('.seg button')=='none' and us('.chip')=='none','task row labels, filters, chips unselectable')
+    pg.locator('.tab[data-tab=habits]').tap(); pg.wait_for_timeout(300)
+    ok(us('#hlist .row-title')=='none' and us('.hsum-top b')=='none','habit labels + summary unselectable')
+    # settings
+    pg.locator('.tab[data-tab=home]').tap(); pg.wait_for_timeout(300); pg.locator('[data-act=settings]').tap(); pg.wait_for_timeout(500)
+    ok(us('.glabel')=='none' and us('.sheet-head h2')=='none' and us('.frow .lbl')=='none' and us('.ghint')=='none','settings labels, sheet title, hints unselectable')
+    ok(us('#sName')=='text','name field selectable')
+    pg.locator('#sName').fill('Sam'); ok(pg.locator('#sName').input_value()=='Sam','typing in settings field works')
+    pg.locator('#sheet [data-act=reminders]').tap(); pg.wait_for_timeout(700)
+    ok(us('#pushUrl')=='text' if pg.locator('#pushUrl').count() else True,'reminder server address field selectable')
+    if pg.locator('ol.steps').count(): ok(us('ol.steps')=='text','setup steps are selectable (copyable instructions)')
+    pg.locator('.sheet-head [data-act=close-sheet]').first.tap(); pg.wait_for_timeout(500)
+    # notes
+    pg.locator('.tab[data-tab=notes]').tap(); pg.wait_for_timeout(300)
+    ok(us('#nSearch')=='text','notes search field selectable'); pg.locator('#nSearch').fill('welcome'); ok(pg.locator('#nSearch').input_value()=='welcome','typing in search works')
+    pg.locator('#nSearch').select_text(); ok(sel_text()=='welcome','select-all in search field')
+    pg.locator('#nSearch').fill('')
+    ok(us('.nrow .row-title')=='none','note list rows (tap targets) unselectable')
+    pg.locator('[data-act=note-new]').tap(); pg.wait_for_timeout(600)
+    ok(us('#nTitle')=='text' and us('#nBody')=='text','note title + body selectable')
+    ok(us('.note-meta')=='none' and us('.note-tools button')=='none','note toolbar and meta text unselectable')
+    pg.locator('#nTitle').fill('Shopping list'); body='Milk and eggs. Bread for Friday. Call grandma tonight.'
+    pg.locator('#nBody').click(); pg.keyboard.type(body); pg.wait_for_timeout(500)
+    ok(pg.locator('#nBody').input_value()==body,'typing in note body works')
+    # word: double-click on a word
+    pg.locator('#nBody').dblclick(position={'x':20,'y':22}); pg.wait_for_timeout(100); w=sel_text().strip()
+    ok(w in body.replace('.','').split(),'double-tap selects one word: "%s"'%w)
+    # sentence: shift+arrows
+    pg.evaluate("()=>{const t=document.getElementById('nBody');t.focus();t.setSelectionRange(15,15)}")
+    for i in range(14): pg.keyboard.press('Shift+ArrowRight')
+    ok(sel_text()=='Bread for Frid','extend selection by characters: "%s"'%sel_text())
+    pg.evaluate("()=>{const t=document.getElementById('nBody');t.setSelectionRange(15,31)}"); ok(sel_text()=='Bread for Friday','sentence selected: "%s"'%sel_text())
+    # whole note + copy + paste into another note
+    pg.locator('#nBody').press('Control+a'); ok(sel_text()==body,'select all selects the entire note')
+    pg.locator('#nBody').press('Control+c'); pg.wait_for_timeout(200)
+    clip=pg.evaluate("navigator.clipboard.readText()"); ok(clip==body,'copy puts the whole note on the clipboard')
+    pg.locator('#nTitle').click(); pg.locator('#nTitle').press('Control+a'); pg.locator('#nTitle').press('Control+c'); pg.wait_for_timeout(150)
+    ok(pg.evaluate("navigator.clipboard.readText()")=='Shopping list','copy note title')
+    pg.locator('.sheet-head .r').tap(); pg.wait_for_timeout(600)
+    pg.locator('[data-act=note-new]').tap(); pg.wait_for_timeout(600)
+    pg.evaluate("t=>navigator.clipboard.writeText(t)",body); pg.locator('#nBody').click(); pg.locator('#nBody').press('Control+v'); pg.wait_for_timeout(500)
+    ok(pg.locator('#nBody').input_value()==body,'paste into a note works')
+    pg.evaluate("()=>{const t=document.getElementById('nBody');t.setSelectionRange(0,4)}"); pg.keyboard.press('Control+x'); pg.wait_for_timeout(150)
+    ok(pg.locator('#nBody').input_value()==body[4:] and pg.evaluate("navigator.clipboard.readText()")=='Milk','cut works')
+    pg.wait_for_timeout(600)
+    saved=pg.evaluate("JSON.parse(localStorage.getItem('daybook-pwa-v1')).notes.map(n=>n.body)")
+    ok(body in saved and body[4:] in saved,'pasted/edited notes autosave')
+    # long-press in editable text (fresh page; Chrome stands in for iOS: the first hold focuses, the next selects the word under the finger)
+    pg2=ctx.new_page(); pg2.goto(URL+'#notes'); pg2.wait_for_timeout(700); c2=ctx.new_cdp_session(pg2)
+    def hold(sel):
+        bx=pg2.locator(sel).bounding_box(); x,y=bx['x']+30,bx['y']+min(22,bx['height']/2)
+        for i in range(2):
+            c2.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]}); pg2.wait_for_timeout(1000); c2.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); pg2.wait_for_timeout(300)
+        return pg2.evaluate("(()=>{const a=document.activeElement;return (a.value||'').slice(a.selectionStart,a.selectionEnd)})()")
+    pg2.locator('[data-act=note-new]').tap(); pg2.wait_for_timeout(600)
+    pg2.locator('#nBody').fill('Grandma birthday party'); pg2.locator('#nTitle').fill('Party plans'); pg2.locator('#nBody').blur()
+    w1=hold('#nBody'); ok(w1=='Grandma','long-press on a word in a note selects it: "%s"'%w1)
+    pg2.locator('#nTitle').blur(); w2=hold('#nTitle'); ok(w2=='Party','long-press on a word in the note title selects it: "%s"'%w2)
+    pg2.close()
+    pg.locator('.sheet-head .r').tap(); pg.wait_for_timeout(600)
+    # appearance sheet inputs + install link copyable
+    pg.locator('.tab[data-tab=home]').tap(); pg.wait_for_timeout(300); pg.locator('[data-act=settings]').tap(); pg.wait_for_timeout(500); pg.locator('[data-act=appearance]').tap(); pg.wait_for_timeout(800)
+    ok(us('#apName')=='text' and us('.thm b')=='none' and us('.font-opt')=='none','appearance: name field selectable, theme/font cards not')
+    pg.locator('[data-act=ap-icon][data-v=forest]').tap(); pg.wait_for_timeout(500); ok(us('#iconLink')=='text','icon install link is selectable for copying')
+    ok(us('#apRadius')=='none' and us('#apBoldHead')=='none','sliders and switches not selectable')
+    ok(not errs,'no JS errors')
+    b.close()
+print('RESULT %d/%d passed'%(sum(R),len(R)))
+sys.exit(0 if all((r[0] if isinstance(r,tuple) else r) for r in R) else 1)

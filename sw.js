@@ -1,7 +1,7 @@
 /* Daybook service worker: offline app shell + notifications. Bump VERSION when files change. */
-const VERSION = 'daybook-1.2.0-split';
+const VERSION = 'daybook-1.2.0';
 const SHELL = ['./', './index.html', './css/app.css',
-  ...['core', 'data', 'persist', 'logic', 'render', 'look', 'drop', 'sheets', 'reminders', 'events', 'boot'].map((f) => './js/' + f + '.js'),
+  ...['core', 'data', 'store', 'logic', 'render', 'look', 'drop', 'sheets', 'reminders', 'events', 'boot'].map((f) => './js/' + f + '.js'),
   './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png',
   './icon-512.png', './icon-maskable-512.png', './favicon-32.png', './push-server.js',
   ...['midnight', 'lavender', 'ocean', 'forest', 'minimal'].flatMap((k) => ['./apple-touch-icon-' + k + '.png', './icon-' + k + '-512.png', './manifest-' + k + '.webmanifest'])];

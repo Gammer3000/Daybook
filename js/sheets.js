@@ -223,6 +223,7 @@ function settingsSheet(){
       '<button class="frow" style="width:100%;text-align:left" data-act="export">'+tile('star','green','sm')+'<span class="lbl">Export backup</span><span class="chev">'+I.chev+'</span></button>'+
       '<label class="frow" style="width:100%;cursor:pointer" for="importFile">'+tile('star','peach','sm')+'<span class="lbl">Restore from backup</span><span class="chev">'+I.chev+'</span></label>'+
       '<input type="file" id="importFile" accept="application/json,.json" style="display:none">'+
+      (store.mode==='v3'?'<button class="frow" style="width:100%;text-align:left" data-act="backups">'+tile('star','blue','sm')+'<span class="lbl">Restore an automatic backup</span><span class="chev">'+I.chev+'</span></button>':'')+
     '</div><p class="ghint">Your data lives on this iPhone. Export a backup now and then and save it to Files or iCloud Drive. Restore it on any device.</p>'+
     '<div class="glabel">Storage</div><div class="group"><div class="frow"><span class="lbl" style="font-size:15px">'+esc(storageText())+'</span></div></div>'+
     '<button class="danger-btn" data-act="erase" id="eraseBtn">Erase all Daybook data</button>'+

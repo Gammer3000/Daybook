@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Test-only dependencies for the Daybook reminder-server tests. Not used by the app.",
+  "devDependencies": { "http_ece": "1.2.1" }
+}

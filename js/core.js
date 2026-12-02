@@ -4,7 +4,7 @@
 
 /* ================= helpers ================= */
 var KEY='daybook-pwa-v1';
-var APP_VERSION='1.1.2';
+var APP_VERSION='1.2.0';
 function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
