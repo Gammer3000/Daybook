@@ -31,7 +31,20 @@ iPhone web apps can't schedule their own notifications. Two ways to get alerts:
 - It isn't synced between devices. Use Settings › **Export backup** now and then and save the file to iCloud Drive. Use **Restore from backup** on any device.
 - If you delete the Home Screen icon, iPhone deletes Daybook's data too. Export a backup first.
 
+## Appearance (Settings › Appearance)
+- Light, Dark or Automatic; accent and background colors (presets or any color); card style, corners, density; five fonts, text size, heading size, weight and bold headings.
+- Changes show in the preview first. Tap **Apply** to update the whole app. Save any look as your own theme.
+- Motion: Full, Reduced or Off. If iPhone's **Reduce Motion** is on, Daybook keeps motion reduced.
+
+## Changing the Home Screen icon
+iOS reads a web app's icon once, when you add it. It can't be changed afterwards. To switch to a themed icon:
+1. Export a backup.
+2. In Settings › Appearance › Home Screen icon, pick an icon and copy its install link (for example `https://gammer3000.github.io/Daybook/?icon=forest`).
+3. Paste it into Safari, then Share › Add to Home Screen.
+4. Open the new icon and restore your backup, then delete the old icon.
+
 ## What a web app can't do (compared with a native app)
+- **Icon:** can't change after install (see above). No dark or tinted icon variants.
 - **Notifications:** no **Mark as done** or **Snooze** buttons on the notification. Tapping one opens Daybook.
 - **No widgets:** iPhone doesn't allow widgets for web apps.
 - **Daybook push reminders need the free server above.** Without it, Daybook can only notify you while it's open.

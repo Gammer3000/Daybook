@@ -1,7 +1,8 @@
 /* Daybook service worker: offline app shell + notifications. Bump VERSION when files change. */
-const VERSION = 'daybook-1.0.0';
+const VERSION = 'daybook-1.1.0';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png',
-  './icon-512.png', './icon-maskable-512.png', './favicon-32.png', './push-server.js'];
+  './icon-512.png', './icon-maskable-512.png', './favicon-32.png', './push-server.js',
+  ...['midnight', 'lavender', 'ocean', 'forest', 'minimal'].flatMap((k) => ['./apple-touch-icon-' + k + '.png', './icon-' + k + '-512.png', './manifest-' + k + '.webmanifest'])];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -27,7 +28,7 @@ self.addEventListener('fetch', (event) => {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put('./index.html', copy));
         return res;
-      }).catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+      }).catch(() => caches.match('./index.html').then((r) => r || caches.match('./', { ignoreSearch: true })))
     );
     return;
   }

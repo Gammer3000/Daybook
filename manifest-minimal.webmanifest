@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "Daybook",
+  "short_name": "Daybook",
+  "description": "Daily habits, routines, tasks, notes and water, in one calm place.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f5f2",
+  "theme_color": "#f6f5f2",
+  "categories": [
+    "productivity",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "icon-minimal-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "apple-touch-icon-minimal.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
